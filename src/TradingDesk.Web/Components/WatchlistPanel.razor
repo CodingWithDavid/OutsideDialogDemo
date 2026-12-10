@@ -1,0 +1,44 @@
+@inherits DeskComponentBase
+
+<PanelFrame Title="Watchlist" Detached="Detached" Actions="Actions">
+    <table class="tbl">
+        <thead>
+            <tr><th>Symbol</th><th class="num">Last</th><th class="num">Chg %</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var quote in Desk.Current.Quotes)
+            {
+                <tr class="pick" tabindex="0"
+                    @onclick="() => Desk.SelectSymbolAsync(quote.Symbol)"
+                    @onkeydown="e => OnKey(e, quote.Symbol)">
+                    <td><b>@quote.Symbol</b><small>@quote.Name</small></td>
+                    @* The key changes with the price, so the cell is recreated and the flash animation restarts. *@
+                    <td class="num tick @TickClass(quote)" @key="(quote.Symbol, quote.Last)">@Fmt.Price(quote.Last)</td>
+                    <td class="num @(quote.ChangePercent >= 0 ? "up" : "down")">@Fmt.Pct(quote.ChangePercent)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</PanelFrame>
+
+@code {
+    /// <summary>True when this panel fills its own window.</summary>
+    [Parameter] public bool Detached { get; set; }
+
+    [Parameter] public RenderFragment? Actions { get; set; }
+
+    private static string TickClass(Quote quote) => quote.Delta switch
+    {
+        > 0m => "up",
+        < 0m => "down",
+        _ => ""
+    };
+
+    private void OnKey(KeyboardEventArgs e, string symbol)
+    {
+        if (e.Key is "Enter" or " ")
+        {
+            _ = Desk.SelectSymbolAsync(symbol);
+        }
+    }
+}

@@ -1,0 +1,94 @@
+@page "/"
+@implements IDisposable
+@inject IPrimaryDesk Desk
+@inject PanelWindowManager Windows
+
+<PageTitle>Trading desk</PageTitle>
+
+<header class="top">
+    <h1>Trading desk</h1>
+    <span class="pill sim">Simulated data</span>
+    <span class="grow"></span>
+    <span class="mono muted">Last tick @Desk.Current.At.ToLocalTime().ToString("HH:mm:ss")</span>
+    <button class="btn sm" type="button" @onclick="TogglePause">@(Desk.Paused ? "Resume feed" : "Pause feed")</button>
+</header>
+
+<div class="options">
+    <div class="box">
+        <strong>Pop-out method</strong>
+        <label><input type="radio" name="mode" checked="@(_options.Mode == PopOutMode.Auto)" @onchange="() => _options.Mode = PopOutMode.Auto" /> Auto <small>(alerts: always on top, watchlist: popup)</small></label>
+        <label><input type="radio" name="mode" checked="@(_options.Mode == PopOutMode.PictureInPicture)" @onchange="() => _options.Mode = PopOutMode.PictureInPicture" /> Picture-in-Picture</label>
+        <label><input type="radio" name="mode" checked="@(_options.Mode == PopOutMode.Popup)" @onchange="() => _options.Mode = PopOutMode.Popup" /> Popup</label>
+        <label><input type="checkbox" checked="@_options.OtherScreen" @onchange="e => _options.OtherScreen = (bool)(e.Value ?? false)" /> Open popup on another monitor <small>(Chromium, asks permission)</small></label>
+        <span class="pill @(Windows.Capabilities.PictureInPicture ? "info" : "warning")">
+            @(Windows.Capabilities.PictureInPicture ? "Picture-in-Picture available" : "Popup only in this browser")
+        </span>
+    </div>
+    @if (_message is not null)
+    {
+        <p class="notice" role="alert">@_message</p>
+    }
+</div>
+
+<main class="desk">
+    <div class="stack">
+        <OrderTicket />
+        <PositionsPanel />
+        <BlotterPanel />
+    </div>
+
+    <div class="stack">
+        @if (Windows.IsDetached(PanelWindowManager.Watchlist.Id))
+        {
+            <AwayNotice Title="Watchlist" Message="is open in a separate window. Click a symbol there to fill the order ticket here."
+                        OnDock="() => Windows.CloseAsync(PanelWindowManager.Watchlist.Id)" />
+        }
+        else
+        {
+            <WatchlistPanel>
+                <Actions><button class="btn sm" type="button" @onclick="() => PopOutAsync(PanelWindowManager.Watchlist)">Pop out</button></Actions>
+            </WatchlistPanel>
+        }
+
+        @if (Windows.IsDetached(PanelWindowManager.Alerts.Id))
+        {
+            <AwayNotice Title="Risk alerts" Message="are open in a separate window. With Picture-in-Picture that window stays on top of other apps."
+                        OnDock="() => Windows.CloseAsync(PanelWindowManager.Alerts.Id)" />
+        }
+        else
+        {
+            <AlertsPanel>
+                <Actions><button class="btn sm" type="button" @onclick="() => PopOutAsync(PanelWindowManager.Alerts)">Pop out</button></Actions>
+            </AlertsPanel>
+        }
+    </div>
+</main>
+
+@code {
+    private readonly PopOutOptions _options = new();
+    private string? _message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Desk.Changed += OnChanged;
+        Windows.Changed += OnChanged;
+        await Desk.StartAsync();
+        await Windows.InitializeAsync();
+    }
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private void TogglePause() => Desk.Paused = !Desk.Paused;
+
+    private async Task PopOutAsync(PanelDefinition panel)
+    {
+        var result = await Windows.OpenAsync(panel, _options);
+        _message = result.Ok ? null : result.Error;
+    }
+
+    public void Dispose()
+    {
+        Desk.Changed -= OnChanged;
+        Windows.Changed -= OnChanged;
+    }
+}

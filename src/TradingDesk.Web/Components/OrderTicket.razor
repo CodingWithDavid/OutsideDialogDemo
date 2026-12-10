@@ -1,0 +1,66 @@
+@implements IDisposable
+@inject IPrimaryDesk Desk
+
+<PanelFrame Title="Order ticket">
+    <Actions><span class="pill info">Market order, simulated fill</span></Actions>
+    <ChildContent>
+        <form class="ticket" autocomplete="off" @onsubmit="SubmitAsync" @onsubmit:preventDefault>
+            <label>Symbol
+                <select @bind="_symbol">
+                    @foreach (var quote in Desk.Current.Quotes)
+                    {
+                        <option value="@quote.Symbol">@quote.Symbol  @quote.Name</option>
+                    }
+                </select>
+            </label>
+            <label>Side
+                <select @bind="_side">
+                    <option value="1">Buy</option>
+                    <option value="-1">Sell</option>
+                </select>
+            </label>
+            <label>Quantity
+                <input type="number" min="1" step="100" @bind="_quantity" @bind:event="oninput" />
+            </label>
+            <label>Last price
+                <input type="text" readonly value="@Fmt.Price(Desk.LastPrice(_symbol))" />
+            </label>
+            <div class="actions">
+                <button class="btn primary" type="submit">Send order</button>
+                <button class="btn danger" type="button" @onclick="SendTestBreachAsync">Add 2,500 KLRY (test breach)</button>
+                <span class="est">Est. notional @Fmt.Money(_quantity * Desk.LastPrice(_symbol))</span>
+            </div>
+        </form>
+    </ChildContent>
+</PanelFrame>
+
+@code {
+    private string _symbol = "";
+    private int _side = 1;
+    private int _quantity = 500;
+
+    protected override void OnInitialized()
+    {
+        _symbol = Desk.SelectedSymbol;
+        Desk.Changed += OnChanged;
+        Desk.SymbolSelected += OnSymbolSelected;
+    }
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private void OnSymbolSelected(string symbol)
+    {
+        _symbol = symbol;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private Task SubmitAsync() => _quantity > 0 ? Desk.SubmitOrderAsync(_symbol, _side, _quantity) : Task.CompletedTask;
+
+    private Task SendTestBreachAsync() => Desk.SubmitOrderAsync("KLRY", 1, 2500);
+
+    public void Dispose()
+    {
+        Desk.Changed -= OnChanged;
+        Desk.SymbolSelected -= OnSymbolSelected;
+    }
+}

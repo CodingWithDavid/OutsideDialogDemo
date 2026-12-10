@@ -1,0 +1,12 @@
+<div class="away">
+    <span><strong>@Title</strong> @Message</span>
+    <button class="btn sm" type="button" @onclick="OnDock">Dock back</button>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    [Parameter] public string Message { get; set; } = "is open in a separate window.";
+
+    [Parameter] public EventCallback OnDock { get; set; }
+}

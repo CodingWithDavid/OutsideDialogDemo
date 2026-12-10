@@ -1,0 +1,35 @@
+<section class="pane @(Detached ? "is-detached" : null) @Class" aria-label="@Title">
+    <div class="pane-h">
+        <h2>@Title</h2>
+        @Header
+        <span class="spacer"></span>
+        @Actions
+    </div>
+    @if (Toolbar is not null)
+    {
+        <div class="pane-t">@Toolbar</div>
+    }
+    <div class="pane-b">
+        @ChildContent
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    /// <summary>True when the panel fills its own browser window.</summary>
+    [Parameter] public bool Detached { get; set; }
+
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Content placed next to the title, such as a count badge.</summary>
+    [Parameter] public RenderFragment? Header { get; set; }
+
+    /// <summary>Buttons on the right of the title bar.</summary>
+    [Parameter] public RenderFragment? Actions { get; set; }
+
+    /// <summary>A strip between the title bar and the scrolling body.</summary>
+    [Parameter] public RenderFragment? Toolbar { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

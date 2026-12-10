@@ -1,0 +1,97 @@
+@inherits DeskComponentBase
+
+@if (Detached)
+{
+    <PageTitle>(@Snapshot.ActiveAlerts) Risk alerts</PageTitle>
+}
+
+<PanelFrame Title="Risk alerts" Detached="Detached" Class="@(_flash ? "flash" : null)" Actions="Actions">
+    <Header>
+        <span class="badge @(Snapshot.ActiveAlerts > 0 ? "hot" : null)" aria-label="@Snapshot.ActiveAlerts unacknowledged alerts">@Snapshot.ActiveAlerts</span>
+    </Header>
+    <Toolbar>
+        <div class="gauge" aria-label="Gross exposure against limit">
+            <div class="row"><span>Gross exposure</span><span class="mono">@Fmt.Money(Snapshot.GrossExposure) of @Fmt.Money(Snapshot.GrossLimit)</span></div>
+            <div class="meter"><div class="fill @GaugeClass" style="width:@(Math.Min(100m, Snapshot.ExposurePercent).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))%"></div></div>
+            <div class="row"><span>Warning at 80%, breach at 100% of limit</span><span class="mono">@Fmt.PctPlain(Snapshot.ExposurePercent)</span></div>
+        </div>
+    </Toolbar>
+    <ChildContent>
+        @if (Snapshot.Alerts.Count == 0)
+        {
+            <p class="empty">No alerts. Use the test breach button in the order ticket to raise one.</p>
+        }
+        else
+        {
+            <ul class="alerts">
+                @foreach (var alert in Snapshot.Alerts)
+                {
+                    var severity = alert.Severity.ToString().ToLowerInvariant();
+                    <li class="@severity @(alert.Acknowledged ? "acked" : null)" @key="alert.Id">
+                        <span class="pill @severity">@severity</span>
+                        <span class="title">@alert.Title</span>
+                        @if (alert.Acknowledged)
+                        {
+                            <span class="when">acknowledged</span>
+                        }
+                        else
+                        {
+                            <button class="btn sm" type="button" @onclick="() => Desk.AcknowledgeAlertAsync(alert.Id)">Acknowledge</button>
+                        }
+                        <span class="detail">@alert.Detail</span>
+                        <span class="when">@alert.At.ToLocalTime().ToString("HH:mm:ss")</span>
+                    </li>
+                }
+            </ul>
+        }
+    </ChildContent>
+</PanelFrame>
+
+@code {
+    private int _lastSeenId;
+    private bool _flash;
+
+    /// <summary>True when this panel fills its own window.</summary>
+    [Parameter] public bool Detached { get; set; }
+
+    [Parameter] public RenderFragment? Actions { get; set; }
+
+    private DeskSnapshot Snapshot => Desk.Current;
+
+    private string GaugeClass => Snapshot.ExposurePercent switch
+    {
+        >= 100m => "critical",
+        >= 80m => "warning",
+        _ => ""
+    };
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        _lastSeenId = HighestId();
+    }
+
+    protected override void OnDeskChanged()
+    {
+        var hasNewCritical = Snapshot.Alerts.Any(a => a.Id > _lastSeenId && !a.Acknowledged && a.Severity == AlertSeverity.Critical);
+        _lastSeenId = Math.Max(_lastSeenId, HighestId());
+
+        base.OnDeskChanged();
+
+        if (hasNewCritical)
+        {
+            _ = FlashAsync();
+        }
+    }
+
+    private int HighestId() => Snapshot.Alerts.Count == 0 ? 0 : Snapshot.Alerts.Max(a => a.Id);
+
+    private async Task FlashAsync()
+    {
+        _flash = true;
+        await InvokeAsync(StateHasChanged);
+        await Task.Delay(1200);
+        _flash = false;
+        await InvokeAsync(StateHasChanged);
+    }
+}

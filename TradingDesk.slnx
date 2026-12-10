@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TradingDesk.Core/TradingDesk.Core.csproj" />
+    <Project Path="src/TradingDesk.Web/TradingDesk.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TradingDesk.Tests/TradingDesk.Tests.csproj" />
+  </Folder>
+</Solution>

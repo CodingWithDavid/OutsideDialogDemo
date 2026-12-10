@@ -1,0 +1,26 @@
+@inherits DeskComponentBase
+@inject IPrimaryDesk Primary
+
+<PanelFrame Title="Order blotter" Class="blotter">
+    <table class="tbl">
+        <thead>
+            <tr><th>Time</th><th>Side</th><th>Symbol</th><th class="num">Qty</th><th class="num">Price</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var entry in Primary.Blotter)
+            {
+                <tr>
+                    <td class="mono">@entry.At.ToLocalTime().ToString("HH:mm:ss")</td>
+                    <td class="@(entry.Side > 0 ? "up" : "down")">@(entry.Side > 0 ? "BUY" : "SELL")</td>
+                    <td><b>@entry.Symbol</b></td>
+                    <td class="num">@Fmt.Qty(entry.Quantity)</td>
+                    <td class="num">@Fmt.Price(entry.Price)</td>
+                </tr>
+            }
+            @if (Primary.Blotter.Count == 0)
+            {
+                <tr><td colspan="5" class="empty-cell">No orders yet.</td></tr>
+            }
+        </tbody>
+    </table>
+</PanelFrame>

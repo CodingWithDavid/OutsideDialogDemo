@@ -1,0 +1,35 @@
+@inherits DeskComponentBase
+@inject IPrimaryDesk Primary
+
+<PanelFrame Title="Positions">
+    <Actions>
+        <span class="mono @(Primary.UnrealizedPnl >= 0 ? "up" : "down")">Day P&amp;L @Fmt.Money(Primary.UnrealizedPnl)</span>
+    </Actions>
+    <ChildContent>
+        <div class="scroll">
+            <table class="tbl">
+                <thead>
+                    <tr>
+                        <th>Symbol</th><th class="num">Qty</th><th class="num">Avg cost</th>
+                        <th class="num">Last</th><th class="num">Value</th><th class="num">P&amp;L</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var position in Primary.Positions)
+                    {
+                        var last = Primary.LastPrice(position.Symbol);
+                        var pnl = (last - position.AverageCost) * position.Quantity;
+                        <tr>
+                            <td><b>@position.Symbol</b></td>
+                            <td class="num">@Fmt.Qty(position.Quantity)</td>
+                            <td class="num">@Fmt.Price(position.AverageCost)</td>
+                            <td class="num">@Fmt.Price(last)</td>
+                            <td class="num">@Fmt.Money(position.Quantity * last)</td>
+                            <td class="num @(pnl >= 0 ? "up" : "down")">@Fmt.Money(pnl)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </ChildContent>
+</PanelFrame>

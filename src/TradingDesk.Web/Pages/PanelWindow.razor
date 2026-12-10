@@ -1,0 +1,42 @@
+@page "/panel/{PanelId}"
+@layout PanelLayout
+@implements IDisposable
+@inject IDeskState Desk
+
+@switch (PanelId)
+{
+    case "watch":
+        <PageTitle>Watchlist</PageTitle>
+        <WatchlistPanel Detached="true" />
+        break;
+    case "alerts":
+        <AlertsPanel Detached="true" />
+        break;
+    default:
+        <PageTitle>Unknown panel</PageTitle>
+        <p class="empty">There is no panel called "@PanelId".</p>
+        break;
+}
+
+@if (_started && !Desk.IsConnected)
+{
+    <div class="disconnected" role="status">Waiting for the main trading desk window. Keep it open.</div>
+}
+
+@code {
+    private Timer? _clock;
+    private bool _started;
+
+    [Parameter] public string PanelId { get; set; } = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Desk.StartAsync();
+        _started = true;
+
+        // Re-check the connection once a second so the banner appears and clears without waiting for new data.
+        _clock = new Timer(_ => InvokeAsync(StateHasChanged), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+    }
+
+    public void Dispose() => _clock?.Dispose();
+}
